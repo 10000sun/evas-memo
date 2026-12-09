@@ -128,7 +128,8 @@ function build(view, linkWidget) {
           }
           case "TaskMarker": { // 할 일 "[ ]"·"[x]": 네모로 바꾸고, 체크된 줄은 흐리게 취소선(커서가 있는 줄은 원문 그대로 보여 고친다)
             const checked = doc.sliceString(n.from + 1, n.from + 2) !== " ";
-            if (checked) addLine(doc.lineAt(n.from).from, "cm-task-done");
+            const ln = doc.lineAt(n.from);
+            if (checked) mark(Math.min(n.to + 1, ln.to), ln.to, "cm-task-done"); // 글자에만 취소선(앞 공백에 줄이 그어져 '-'처럼 보이지 않게)
             hide(n.from, n.to, taskBox(checked));
             break;
           }
@@ -137,7 +138,7 @@ function build(view, linkWidget) {
             const item = n.node.parent;
             if (item && item.parent && item.parent.name === "BulletList" && !item.getChild("Task") && n.to - n.from === 1 && doc.sliceString(n.to, n.to + 1) === " ")
               hide(n.from, n.to, bulletDeco);
-            else if (item && item.parent && item.parent.name === "BulletList" && item.getChild("Task")) hide(n.from, n.to); // 할 일은 네모만 보이게 - 는 숨김
+            else if (item && item.parent && item.parent.name === "BulletList" && item.getChild("Task")) hide(n.from, n.to + 1); // 할 일은 네모만 보이게 '- '를 숨김
             break;
           }
           case "FencedCode": { // 코드 블록: 줄마다 배경, 펜스 줄은 흐리게(숨기지 않는다)
