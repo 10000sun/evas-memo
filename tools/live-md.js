@@ -133,10 +133,11 @@ function build(view, linkWidget) {
             break;
           }
           case "Escape": hide(n.from, n.from + 1); break; // \* 의 \
-          case "ListMark": { // - · * 목록 표시는 • 로(할 일 목록 - [ ] 은 그대로)
+          case "ListMark": { // - · * 목록 표시는 • 로(할 일 목록은 - 를 숨김)
             const item = n.node.parent;
             if (item && item.parent && item.parent.name === "BulletList" && !item.getChild("Task") && n.to - n.from === 1 && doc.sliceString(n.to, n.to + 1) === " ")
               hide(n.from, n.to, bulletDeco);
+            else if (item && item.parent && item.parent.name === "BulletList" && item.getChild("Task")) hide(n.from, n.to); // 할 일은 네모만 보이게 - 는 숨김
             break;
           }
           case "FencedCode": { // 코드 블록: 줄마다 배경, 펜스 줄은 흐리게(숨기지 않는다)
