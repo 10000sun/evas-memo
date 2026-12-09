@@ -20,6 +20,24 @@ class Bullet extends WidgetType {
   toDOM() { const s = document.createElement("span"); s.className = "cm-bullet"; s.textContent = "•"; return s; }
 }
 const bulletDeco = Decoration.replace({ widget: new Bullet() });
+// 할 일 체크박스: 숨긴 "[ ]"·"[x]" 자리에 눌러서 체크하는 네모를 둔다(누르면 본문의 그 글자만 바꾼다. 같이 편집하는 사람에게도 반영)
+class TaskBox extends WidgetType {
+  constructor(checked) { super(); this.checked = checked; }
+  eq(o) { return o.checked === this.checked; }
+  toDOM(view) {
+    const b = document.createElement("input");
+    b.type = "checkbox"; b.className = "cm-task"; b.checked = this.checked; b.setAttribute("aria-label", "할 일 체크");
+    b.onmousedown = (e) => e.preventDefault(); // 눌러도 에디터 포커스·커서가 그대로
+    b.onchange = () => {
+      const pos = view.posAtDOM(b), cur = view.state.sliceDoc(pos, pos + 3);
+      if (!/^\[[ xX]\]$/.test(cur)) return b.checked = this.checked; // 그 사이 본문이 바뀌었으면 하지 않는다
+      view.dispatch({ changes: { from: pos + 1, to: pos + 2, insert: b.checked ? "x" : " " }, userEvent: "input" });
+    };
+    return b;
+  }
+  ignoreEvent() { return true; }
+}
+const taskBox = (checked) => Decoration.replace({ widget: new TaskBox(checked) });
 
 const within = (state, pos, names) => {
   for (let n = syntaxTree(state).resolveInner(pos, 1); n; n = n.parent) if (names.has(n.name)) return true;
@@ -106,6 +124,12 @@ function build(view, linkWidget) {
             const web = webUrl(u);
             hide(open.from, open.to);
             hide(close.from, n.to, web ? Decoration.replace({ widget: linkWidget(web) }) : hideDeco);
+            break;
+          }
+          case "TaskMarker": { // 할 일 "[ ]"·"[x]": 네모로 바꾸고, 체크된 줄은 흐리게 취소선(커서가 있는 줄은 원문 그대로 보여 고친다)
+            const checked = doc.sliceString(n.from + 1, n.from + 2) !== " ";
+            if (checked) addLine(doc.lineAt(n.from).from, "cm-task-done");
+            hide(n.from, n.to, taskBox(checked));
             break;
           }
           case "Escape": hide(n.from, n.from + 1); break; // \* 의 \

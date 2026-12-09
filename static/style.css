@@ -362,3 +362,9 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 
 /* 번호 목록의 번호: 자동으로 매겨지고 직접 고칠 수 없다(흐리게) */
 .e-body .cm-num { color: var(--muted); }
+
+/* 할 일 체크박스: 편집기(라이브)·미리보기 모두 눌러서 체크. 체크된 항목은 흐리게 취소선 */
+.e-body .cm-task { width: 1.05em; height: 1.05em; margin: 0 .4em 0 0; vertical-align: -.12em; accent-color: var(--primary); cursor: pointer; }
+.e-body .cm-task-done { color: var(--muted); text-decoration: line-through; }
+.e-preview input[type="checkbox"]:not(:disabled) { cursor: pointer; width: 1.05em; height: 1.05em; }
+.e-preview li:has(> input[type="checkbox"]:checked) { color: var(--muted); text-decoration: line-through; }

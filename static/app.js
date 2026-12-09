@@ -91,7 +91,27 @@ const colorOf = (id) => PEER[[...String(id)].reduce((h, c) => (h * 31 + c.codePo
 const status = (t) => ($("e-status").textContent = t);
 // 편집 | 미리보기. 미리보기는 무해화한 HTML(EvasMarkdown)이고 본문이 바뀌면(다른 사람 입력 포함) 잠깐 뒤 다시 그린다
 let mode = "edit", previewTimer;
-const renderPreview = () => { if (ed && mode === "preview") $("e-preview").innerHTML = EvasMarkdown.render(ed.view.state.doc.toString()); };
+const renderPreview = () => {
+  if (!(ed && mode === "preview")) return;
+  const text = ed.view.state.doc.toString();
+  $("e-preview").innerHTML = EvasMarkdown.render(text);
+  enableTasks(text);
+};
+// 미리보기의 할 일 네모를 누르면 본문의 [ ]·[x] 글자를 바꾼다(편집할 수 있는 사람만). 본문의 할 일 수와 네모 수가 다르면(인용 안 등)
+// 어느 줄인지 어긋나 엉뚱한 줄을 고칠 수 있으므로 누를 수 없는 채로 둔다. 누른 순간 순서가 달라졌어도(다른 사람이 편집) 바꾸지 않는다
+function enableTasks(text) {
+  const boxes = [...$("e-preview").querySelectorAll('input[type="checkbox"]')];
+  if ($("e-body").inert || boxes.length !== Tasks.find(text).length) return;
+  boxes.forEach((b, k) => {
+    b.disabled = false;
+    b.onchange = () => {
+      const now = ed.view.state.doc.toString();
+      if (Tasks.find(now).length !== boxes.length) return renderPreview();
+      const c = Tasks.set(now, k, b.checked);
+      if (c) ed.view.dispatch({ changes: c, userEvent: "input" });
+    };
+  });
+}
 // ||스포일러||: 눌러서(또는 Enter·Space) 보이고 다시 누르면 가린다. 가려진 동안 안의 링크는 열리지 않고 먼저 보이기만 한다
 const toggleSpoiler = (e) => {
   const sp = e.target.closest?.(".md-spoiler");

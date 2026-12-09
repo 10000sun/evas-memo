@@ -22,7 +22,7 @@ const LIST = [
   ["bold", "굵게", "B", "Mod-b", 1], ["italic", "기울임", "I", "Mod-i", 1], ["underline", "밑줄", "U", "Mod-u", 1],
   ["strike", "취소선", "S", "Mod-Shift-x", 1], ["code", "코드", "<>", "Mod-e", 1], ["color", "글자 색", "A", "", 1],
   ["spoiler", "스포일러", "▒", "Mod-Shift-s", 1], ["heading", "제목", "H", ""], ["quote", "인용", "❝", ""],
-  ["subtext", "작은 글씨", "-#", ""], ["list", "목록", "•", ""], ["link", "링크", "링크", "", 1], ["clear", "서식 지우기", "Tx", ""],
+  ["subtext", "작은 글씨", "-#", ""], ["list", "목록", "•", ""], ["task", "할 일", "☑", ""], ["link", "링크", "링크", "", 1], ["clear", "서식 지우기", "Tx", ""],
 ];
 export const COMMANDS = LIST.map(([name, label, icon, key, bubble]) => ({
   name, label, icon, bubble: !!bubble, key: keyText(key) || "", cmKey: key || "", ...(name === "color" ? { colors: COLOR_NAMES.map((n) => ({ name: n, cls: "cm-tc-" + TEXT_COLORS[n] })) } : {}),
@@ -133,6 +133,12 @@ function lineCmd(state, name) {
       const old = /^#{1,6} +/.exec(l.text);
       changes.push({ from: l.from, to: l.from + (old ? old[0].length : 0), insert: next ? "#".repeat(next) + " " : "" });
     }
+  } else if (name === "task") { // 할 일: 없는 줄은 "- [ ] "를 붙이고(이미 "- " 목록이면 그 표시를 바꾸고), 모두 할 일이면 표시를 걷어 글만 남긴다
+    const TASK = /^- \[[ xX]\] /, all = lines.every((l) => TASK.test(l.text));
+    for (const l of lines) {
+      if (all) changes.push({ from: l.from, to: l.from + 6 });
+      else if (!TASK.test(l.text)) changes.push(l.text.startsWith("- ") ? { from: l.from, to: l.from + 2, insert: "- [ ] " } : { from: l.from, insert: "- [ ] " });
+    }
   } else {
     const p = PREFIX[name], all = lines.every((l) => l.text.startsWith(p));
     for (const l of lines) {
@@ -144,8 +150,11 @@ function lineCmd(state, name) {
   return { changes: cs, selection: state.selection.map(cs, 1) };
 }
 
+export function commandSpec(state, name, arg) {  // 테스트가 쓴다: {changes, selection} 또는 null
+  return spec(state, name, arg);
+}
 function spec(state, name, arg) {
-  if (name === "heading" || PREFIX[name]) return lineCmd(state, name);
+  if (name === "heading" || name === "task" || PREFIX[name]) return lineCmd(state, name);
   if (WRAPS[name] || name === "color" || name === "clear" || name === "link") return inline(state, name, arg);
   return null;
 }
